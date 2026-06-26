@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TECNOMOVIL</title>
+<style>
+    /* ------------------- ESTILOS GENERALES ------------------- */
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: #fff;
+        text-align: center;
+    }
+
+    h1 {
+        margin-top: 20px;
+        text-shadow: 0 0 10px orange;
+    }
+
+    /* 📌 ESTILOS DEL LOGO */
+    #logo {
+        position: absolute;
+        top: 20px; /* Margen superior */
+        left: 20px; /* Margen izquierdo */
+        width: 80px; /* Tamaño visible */
+        height: auto;
+        z-index: 20; /* Asegura que esté por encima de todo */
+        border-radius: 5px; /* Pequeño detalle estético */
+        box-shadow: 0 0 10px rgba(255, 165, 0, 0.5); /* Sombra naranja neón */
+    }
+
+    #container {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+        position: relative; 
+    }
+
+    /* ------------------- ESTILOS DE LA RULETA (600px de Ancho) ------------------- */
+    #wheelCanvas {
+        width: 600px; 
+        height: 600px;
+        border-radius: 50%;
+        background: #222;
+        box-shadow: 0 0 30px orange; 
+        transition: transform 5s cubic-bezier(0.25, 0.1, 0.25, 1); 
+    }
+
+    /* ------------------- RESTO DEL CÓDIGO SIN CAMBIOS ------------------- */
+    #namesBox {
+        margin-left: 35px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    textarea {
+        width: 280px;
+        height: 300px;
+        padding: 10px;
+        border-radius: 10px;
+        font-size: 18px;
+        outline: none;
+        background-color: #333;
+        color: #fff;
+        border: 2px solid orange;
+        resize: none; 
+    }
+
+    button {
+        padding: 15px;
+        background: orange;
+        border: none;
+        border-radius: 8px;
+        margin-top: 15px;
+        cursor: pointer;
+        font-size: 18px;
+        font-weight: bold;
+        box-shadow: 0 0 20px orange;
+        color: #111;
+        transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    button:hover {
+        background: #ffaa00;
+        box-shadow: 0 0 25px #ffaa00;
+    }
+
+    #winnerScreen {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.9);
+        justify-content: center; 
+        align-items: center;
+        flex-direction: column;
+        font-size: 50px;
+        z-index: 10;
+        color: orange;
+        text-shadow: 0 0 20px orange;
+    }
+
+    .confetti {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: hsl(var(--h), 100%, 50%);
+        animation: fall 2s linear forwards;
+        pointer-events: none;
+    }
+
+    @keyframes fall {
+        to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+</style>
+</head>
+<body>
+<img id="logo" src="imagenes/download-removebg-preview.png" alt="Logo de la Ruleta">
+
+<h1>Sorteo Tecnomovil</h1>
+
+<div id="container">
+    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+    <div id="namesBox">
+        <textarea id="names" placeholder="Ingresa un nombre por línea...">
+Franco
+Laura
+Pedro
+Sofía
+Carlos
+Ana
+Mario
+Elena
+</textarea>
+        <button onclick="drawWheel()">Actualizar Ruleta</button>
+        <button onclick="spinWheel()">Girar</button>
+    </div>
+</div>
+
+<div id="winnerScreen"></div>
+
+<script>
+let wheelNames = [];
+let rotation = 0; 
+let spinning = false;
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+
+const COLORS = ['#000000', '#FFA500']; 
+
+function drawWheel() {
+    const text = document.getElementById("names").value.trim();
+    wheelNames = text.split(/\n/).filter(n => n.trim() !== ""); 
+    
+    if (wheelNames.length === 0) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+    }
+
+    const sections = wheelNames.length;
+    const angle = (2 * Math.PI) / sections;
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = centerX; 
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < sections; i++) {
+        const startAngle = angle * i;
+        const endAngle = angle * (i + 1);
+
+        ctx.beginPath();
+        ctx.fillStyle = COLORS[i % COLORS.length]; 
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.lineTo(centerX, centerY);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        
+        const textRadius = radius * 0.75; 
+        const textAngle = startAngle + (angle / 2);
+
+        const x = textRadius * Math.cos(textAngle);
+        const y = textRadius * Math.sin(textAngle);
+        
+        ctx.fillStyle = (COLORS[i % COLORS.length] === '#000000') ? '#FFFFFF' : '#000000';
+        ctx.font = "bold 20px Arial"; 
+        ctx.textAlign = "center"; 
+        ctx.fillText(wheelNames[i].substring(0, 15), x, y); 
+        ctx.restore();
+    }
+    
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 20, 0, 2 * Math.PI); 
+    ctx.fillStyle = '#111';
+    ctx.fill();
+}
+
+drawWheel(); 
+
+function spinWheel() {
+    if (wheelNames.length === 0 || spinning) {
+        return;
+    }
+    spinning = true;
+    document.getElementById("winnerScreen").style.display = "none";
+    
+    const sections = wheelNames.length;
+    const anglePerSection = 2 * Math.PI / sections;
+    
+    const winnerIndex = Math.floor(Math.random() * sections);
+    
+    // Punto de parada: Superior (12 en punto)
+    const targetAngle = -Math.PI / 2; 
+
+    const angleOfWinnerSegmentCenter = anglePerSection * winnerIndex + anglePerSection / 2;
+    
+    let requiredRotation = targetAngle - angleOfWinnerSegmentCenter;
+    
+    if (requiredRotation < 0) {
+        requiredRotation += 2 * Math.PI; 
+    }
+
+    const minSpins = 5; 
+    let totalRotation = requiredRotation + minSpins * 2 * Math.PI;
+    
+    const duration = 5000; 
+
+    canvas.style.transition = `transform ${duration / 1000}s cubic-bezier(0.25, 0.1, 0.25, 1)`;
+    
+    rotation += totalRotation;
+    canvas.style.transform = `rotate(${rotation}rad)`;
+
+    setTimeout(() => {
+        spinning = false;
+        showWinner(winnerIndex); 
+    }, duration);
+}
+
+function showWinner(winnerIndex) {
+    const winner = wheelNames[winnerIndex];
+
+    const screen = document.getElementById("winnerScreen");
+    screen.innerHTML = `<h2>¡El ganador es: ${winner}!</h2><p>🎉 ¡Felicidades! 🎉</p>`;
+    screen.style.display = "flex";
+    confettiBurst();
+
+    setTimeout(() => {
+        screen.style.display = "none";
+        canvas.style.transition = "transform 0.5s ease-out"; 
+    }, 5000);
+}
+
+function confettiBurst() {
+    for (let i = 0; i < 150; i++) {
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.setProperty("--h", Math.random() * 360);
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2000);
+    }
+}
+</script>
+</body>
+</html>
